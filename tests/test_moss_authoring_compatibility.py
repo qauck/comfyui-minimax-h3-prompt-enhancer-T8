@@ -2,6 +2,7 @@
 from visual_style_baseline_projection import project_style_ast
 from h3_length_baseline_projection import allow_h3_target_ceiling_fix
 from qwen_edit_baseline_projection import allow_qwen_image_edit_mode_fix
+from segment_baseline_projection import project_segment_source
 import ast
 import asyncio
 from pathlib import Path
@@ -37,7 +38,7 @@ class AuthoringCompatibility(unittest.TestCase):
             if name == "moss_image.py": continue  # explicit schema/message gates in test_moss_authoring
             if name in ("nodes.py", "seedance20.py"):
                 expected = allow_h3_target_ceiling_fix(frozen(name)) if name == "nodes.py" else frozen(name)
-                self.assertEqual(ast.dump(project_style_ast(path.read_text(encoding="utf-8"))), ast.dump(ast.parse(expected)), name)
+                self.assertEqual(ast.dump(project_style_ast(project_segment_source(path.read_text(encoding="utf-8")))), ast.dump(ast.parse(expected)), name)
             elif name == "speech_reference.py":
                 # Allow only the audited ComfyUI component-layout fix. Every
                 # other byte of this pre-existing node remains frozen.

@@ -2,6 +2,7 @@
 import asyncio
 from h3_length_baseline_projection import allow_h3_target_ceiling_fix
 from qwen_edit_baseline_projection import allow_qwen_image_edit_mode_fix
+from segment_baseline_projection import project_segment_source, project_segment_bytes
 import base64
 import importlib
 import io
@@ -118,9 +119,13 @@ class SpatialEditorTests(unittest.TestCase):
             if name == 'nodes.py':
                 old = allow_h3_target_ceiling_fix(old)
             if name in ('nodes.py', 'seedance20.py'):
-                self.assertEqual(ast.dump(project_style_ast((ROOT/name).read_text(encoding='utf-8'))), ast.dump(ast.parse(old)), name)
+                self.assertEqual(ast.dump(project_style_ast(project_segment_source((ROOT/name).read_text(encoding='utf-8')))), ast.dump(ast.parse(old)), name)
             else:
-                self.assertEqual((ROOT/name).read_bytes().replace(b'\r\n',b'\n'),old.replace(b'\r\n',b'\n'),name)
+                current=(ROOT/name).read_bytes().replace(b'\r\n',b'\n')
+                if name == 'web/js/minimax_h3_prompt_enhancer.js':
+                    # The H3 timeline-segment controls are the only reviewed addition here.
+                    current=project_segment_bytes(current)
+                self.assertEqual(current,old.replace(b'\r\n',b'\n'),name)
         import sys
         nodes=asyncio.run(asyncio.run(sys.modules[h3.__package__].comfy_entrypoint()).get_node_list())
         self.assertEqual(len(nodes),41);self.assertEqual(nodes[32],vm.T8H3VisualMarkerConfig)
