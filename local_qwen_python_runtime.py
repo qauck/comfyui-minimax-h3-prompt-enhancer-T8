@@ -16,6 +16,11 @@ except ImportError:
     from provider_transport import strip_inline_reasoning
 
 try:
+    from .local_stdstream_guard import guarded_stdstreams, install_thread_safe_suppress
+except ImportError:
+    from local_stdstream_guard import guarded_stdstreams, install_thread_safe_suppress
+
+try:
     from .local_gguf_catalog import (
         AUTO_MMPROJ,
         GGUFMetadataError,
@@ -343,6 +348,7 @@ class LlamaPythonRuntime:
             "Install a newer matching wheel."
         )
 
+    @guarded_stdstreams
     def start(self, timeout: float = 240.0) -> None:
         del timeout
         try:
@@ -351,6 +357,7 @@ class LlamaPythonRuntime:
             raise LocalQwenRuntimeError(
                 "llama-cpp-python could not be imported from the active ComfyUI Python environment."
             ) from error
+        install_thread_safe_suppress()
         model_info = model_info_for_path(self.model)
         self._qwen4 = is_qwen4(model_info)
         if self._qwen4:
@@ -414,6 +421,7 @@ class LlamaPythonRuntime:
                 f"{type(error).__name__}: {error}"
             ) from error
 
+    @guarded_stdstreams
     def stop(self) -> None:
         with self._stop_lock:
             llm = self.llm
@@ -433,6 +441,7 @@ class LlamaPythonRuntime:
                 pass
             gc.collect()
 
+    @guarded_stdstreams
     def chat(
         self,
         messages: list[dict[str, Any]],

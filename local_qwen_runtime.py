@@ -36,4 +36,16 @@ else:
 
         _implementation = sys.modules["local_qwen_python_runtime"]
 
+# Watch the console from node load: any library that later pins fd 1/2 or
+# sys.stdout/sys.stderr to the null device gets repaired within seconds.
+try:
+    if __package__:
+        from .local_stdstream_guard import start_console_watchdog
+    else:
+        from local_stdstream_guard import start_console_watchdog
+
+    start_console_watchdog()
+except Exception:
+    pass
+
 sys.modules[__name__] = _implementation
